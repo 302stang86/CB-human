@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Character Studio</title>
+<link rel="stylesheet" href="css/fonts.css" />
+<link rel="stylesheet" href="css/studio.css" />
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2.5"/><path d="M12 7v7M5 9l7 1 7-1M12 14l-4 7M12 14l4 7"/></svg></div>
+      <h1 class="brand-main">Character Studio</h1>
+    </div>
+    <nav id="tabs"></nav>
+    <nav id="wardrobeNav" aria-label="Wardrobe sections"></nav>
+    <div id="tabBody"></div>
+  </aside>
+  <main id="stageWrap">
+    <div id="vpWrap">
+      <div id="viewport"></div>
+      <div id="drop-hint">Drop a .glb, .gltf or .obj to add it</div>
+      <div id="frameBtns" class="float"><button class="tb" data-frame="full">Full</button><button class="tb" data-frame="upper">Upper</button><button class="tb" data-frame="head">Head</button></div>
+      <div id="stats" class="float"></div>
+      <div id="previewControls">
+        <div id="toolbar" class="float" aria-label="Preview and file tools">
+          <button id="turnBtn" class="tb">Turntable</button>
+          <button id="shotBtn" class="tb">Photo</button>
+          <button id="vidBtn" class="tb" hidden>Record</button>
+          <details id="backupMenu"><summary class="tb">Files</summary><div class="backup-pop">
+            <button id="saveBtn" class="tb">Save character file</button>
+            <button id="saveGameBtn" class="tb">Save game file</button>
+            <button id="loadBtn" class="tb">Load file</button>
+          </div></details>
+          <button id="glbBtn" class="tb pri">Export GLB</button>
+        </div>
+        <details id="characterPanel" class="float" open>
+          <summary><span>Characters</span><span id="gameName"></span></summary>
+          <div class="character-panel-body">
+            <label class="character-field" for="gameSel">Game<select id="gameSel"></select></label>
+            <label class="character-field" for="charSel">Character<select id="charSel"></select></label>
+            <div class="character-actions" aria-label="Manage character">
+              <button id="newChar" class="chip-btn">New</button>
+              <button id="dupChar" class="chip-btn">Copy</button>
+              <button id="renChar" class="chip-btn">Rename</button>
+              <button id="delChar" class="chip-btn">Delete</button>
+              <button id="resetBtn" class="chip-btn">Reset</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+    <section id="timeline" aria-label="Animation timeline">
+      <div class="tl-row">
+        <button id="idleBtn" class="tbtn">Idle</button><button id="walkBtn" class="tbtn">Walk</button>
+        <button id="playBtn" class="tbtn go" title="Play or pause (Space)">Play</button>
+        <button id="stopBtn" class="tbtn">Stop</button>
+        <span id="timeLbl">0.00 / 2.00 s</span>
+        <select id="clipSel" aria-label="Animation clip"></select>
+        <details id="clipActions">
+          <summary class="tbtn">Clip settings</summary>
+          <div class="clip-popover">
+            <div class="tl-row">
+              <button id="newClipBtn" class="tbtn">New</button><button id="dupClipBtn" class="tbtn">Duplicate</button><button id="renClipBtn" class="tbtn">Rename</button><button id="delClipBtn" class="tbtn">Delete</button>
+            </div>
+            <div class="tl-row">
+              <select id="presetSel" aria-label="Animation preset"></select><button id="addPresetBtn" class="tbtn go">Add preset</button>
+            </div>
+            <div class="tl-row"><label>Use this clip for <select id="useSel"></select></label></div>
+            <div class="tl-row">
+              <label>Length (s) <input id="durIn" type="number" min="0.2" max="60" step="0.1" value="2" /></label>
+              <label><input id="loopCk" type="checkbox" checked /> Loop</label>
+              <select id="speedSel" aria-label="Playback speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+            </div>
+          </div>
+        </details>
+        <button id="timelineToggle" class="tbtn" aria-expanded="true" aria-controls="track timelineKeys">Hide keys</button>
+      </div>
+      <div id="track" title="Drag to scrub. Drag a keyframe to change its time."><div id="ticks"></div><div id="keysLayer"></div><div id="playhead"></div></div>
+      <div class="tl-row timeline-keys" id="timelineKeys">
+        <button id="setKeyBtn" class="tbtn key" title="Set keyframe (K)">Set key</button><button id="delKeyBtn" class="tbtn">Delete key</button>
+        <select id="easeSel" aria-label="Keyframe easing"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="hold">Hold</option></select>
+        <label><input id="autoCk" type="checkbox" /> Auto-key</label>
+      </div>
+    </section>
+  </main>
+</div>
+<input id="fileIn" type="file" accept=".glb,.gltf,.obj" hidden />
+<input id="jsonIn" type="file" accept=".json" hidden />
+<div id="toast"></div>
+<script>
+  if (matchMedia('(max-width: 1050px), (max-height: 540px)').matches) {
+    document.getElementById('characterPanel').open = false;
+  }
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/OBJLoader.js"></script>
+<script src="lib/GLTFExporter.js"></script>
+<script src="lib/BufferGeometryUtils.js"></script>
+<script src="js/body-data.js"></script>
+<script src="js/builder.js"></script>
+<script src="js/motion-data.js"></script>
+<script src="js/motions.js"></script>
+<script src="js/games.js"></script>
+<script src="js/firearms.js"></script>
+<script src="js/studio.js"></script>
+</body>
+</html>
