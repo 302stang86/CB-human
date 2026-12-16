@@ -596,10 +596,12 @@ function rebuild(draft) {
     sm.name = g.spec.name + '_' + i; sm.userData.spec = g.spec; sm.frustumCulled = false; sm.castShadow = true; sm.receiveShadow = true;
     rigGroup.add(sm); sm.bind(skeleton, new THREE.Matrix4()); meshes.push(sm);
   });
-  rigGroup.position.y=lastRes.skateLift||0;
+  rigGroup.position.y=(lastRes.skateLift||0)+(state.rgLift||0);
   rigGroup.updateMatrixWorld(true);
   refreshGuns();
+  buildRosterGear();
   applyPoseNow();
+  rgSettle();
   atts.forEach(refreshAttachment);
   buildMarkers();
   lastBuildMs = performance.now() - t0;
@@ -1617,6 +1619,7 @@ function wardrobePieces() {
   ['Armor', S_('armor', 'Armor', [['none', 'None'], ['carrier', 'Kevlar-style vest'], ['pouches', 'Kevlar-style vest with pouches'], ['heavy', 'Heavy (pads, collar, pouches)']])],
   ['Headgear', S_('headgear', 'Headgear', [['none', 'None'], ['fire', 'Fire helmet'], ['hardhat', 'Hard hat'], ['army', 'Army helmet'], ['police', 'Police cap'], ['cap', 'Baseball cap'], ['beanie', 'Beanie'], ['cowboy', 'Cowboy hat'], ['tophat', 'Top hat'], ['ninja', 'Ninja hood'], ['bunny', 'Bunny ears — V shape'], ['bunny_flop', 'Bunny ears — floppy'], ['cat', 'Cat ears'], ['bucket', 'Bucket hat'], ['beret', 'Beret'], ['headband', 'Headband'], ['bandana', 'Bandana'], ['visor', 'Visor'], ['headphones', 'Headphones']])],
   ['Eyewear', S_('glasses', 'Style', [['none','None'],['round','Modern rectangular'],['sun','Wraparound sunglasses'],['wayfarer','Wayfarer'],['aviator','Aviator'],['cateye','Cat-eye'],['wire','Round wire'],['goggles','Tactical goggles'],['paintmask','Paintball mask']])],
+  ...rgWardrobe(S_),
   ...WARDROBE_ITEMS.map(([id, label, choices]) => [label, S_(id, 'Style', [['none', 'None'], ...choices])]),
   ['Backpacks & tanks', S_('pack','Style',[['none','None'],['backpack','School backpack'],['tactical','Tactical rifle bag'],['tank','Small air tank (SCBA)'], ["adventure", "Adventure backpack"]])],
   ['Neckwear', S_('scarf','Style',[['none','None'],['scarf','Scarf']])],
