@@ -2047,7 +2047,7 @@ function wardrobeCatalog(body) {
         if(thumbnail){const img=document.createElement('img');img.src=thumbnail;img.alt='';btn.appendChild(img);}
         btn.append(document.createTextNode(spec.k.startsWith('g_')?label:name+' · '+label));
         btn.setAttribute('aria-pressed',String(state[spec.k]===key));
-        btn.onclick=()=>{if(spec.k.startsWith('g_')&&state[spec.k]==='on')key='none';freshBottom(spec.k,key);freshTop(spec.k,key);freshShoes(spec.k,key);state[spec.k]=key;paintballRules(spec.k);gunRules(spec.k);wardrobePiece=spec.k;select(spec.k,name);done();draw();};results.appendChild(btn);
+        btn.onclick=()=>{const nk=spec.k.startsWith('g_')&&state[spec.k]==='on'?'none':key;freshBottom(spec.k,nk);freshTop(spec.k,nk);freshShoes(spec.k,nk);state[spec.k]=nk;paintballRules(spec.k);gunRules(spec.k);wardrobePiece=spec.k;select(spec.k,name);done();draw();};results.appendChild(btn);
       }
     }
   };
