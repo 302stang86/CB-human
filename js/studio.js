@@ -2014,8 +2014,10 @@ let wardrobeCategory = 'upper';
 const WARDROBE_GROUPS = {
   upper: ['top','baseTop','sleeveL','sleeveR','orbitHarness','wrapTop'], lower: ['bottom','baseBottom','sockL','sockR','wrapBottom'],
   footwear:['shoes'], head:['headgear','glasses','scarf','choker','fireHood','faceMask','noseRing','earRings'], armor:['armor','pads','mechSuit','mechTorso','mechArms','mechLegs','mechHands','mechHead'],
-  equipment:['pack','belt','utilityPouch','suspenders','radioStrap','workRig','skateboard','walletChain'], paintball:['holster','protection'], firearms:['longGun','pistol','slimHolster','thighHolster','shoulderHolster','ankleHolster','beltKit'], hands:['gloves','watch','wristband','fingerRing'], roster: RG.ids.map(i => 'g_' + i)
+  equipment:['pack','belt','utilityPouch','suspenders','radioStrap','workRig','skateboard','walletChain'], paintball:['holster','protection'], firearms:['longGun','pistol','slimHolster','thighHolster','shoulderHolster','ankleHolster','beltKit'], hands:['gloves','watch','wristband','fingerRing']
 };
+const ROSTER_CATEGORY = { upper: ['robe','surcoat','apron','shawls','cloak','burlap','scars'], armor: ['plate','hauberk','breastplate','signarmor','spikes','shards'], head: ['weldmask','runemask','riothelm','kettlehat','pothelm','bonemask','veil','warpaint'], equipment: ['bag','bandolier','tome','toolbelt','bptube'], hands: ['sledge','rebar','crossbow','cleaver','rustsword','staff','recurve','riotshield'] };
+for (const [cat, ids] of Object.entries(ROSTER_CATEGORY)) WARDROBE_GROUPS[cat].push(...ids.map(i => 'g_' + i));
 function wardrobeCatalog(body) {
   const filters=mkEl('div','chips');body.appendChild(filters);
   const kit=wardrobeCategory==='equipment'&&signatureKit(state);
@@ -2038,18 +2040,18 @@ function wardrobeCatalog(body) {
       const older=OLDER_PAINTBALL[spec.k]||[];
       if(!WARDROBE_GROUPS[wardrobeCategory].includes(spec.k)&&!(wardrobeCategory==='paintball'&&older.length))continue;
       for(const [key,name] of spec.opts){
-        if(wardrobeCategory==='roster'&&key==='none')continue;
+        if(spec.k.startsWith('g_')&&key==='none')continue;
         if(wardrobeCategory==='paintball'?!WARDROBE_GROUPS.paintball.includes(spec.k)&&!older.includes(key):older.includes(key))continue;
         const btn=mkEl('button','chip-btn wardrobe-style'+(state[spec.k]===key?' on':''));
         const thumbnail=WARDROBE_THUMBNAILS[spec.k+'/'+key];
         if(thumbnail){const img=document.createElement('img');img.src=thumbnail;img.alt='';btn.appendChild(img);}
-        btn.append(document.createTextNode(wardrobeCategory==='roster'?label:name+' · '+label));
+        btn.append(document.createTextNode(spec.k.startsWith('g_')?label:name+' · '+label));
         btn.setAttribute('aria-pressed',String(state[spec.k]===key));
-        btn.onclick=()=>{if(wardrobeCategory==='roster'&&state[spec.k]==='on')key='none';freshBottom(spec.k,key);freshTop(spec.k,key);freshShoes(spec.k,key);state[spec.k]=key;paintballRules(spec.k);gunRules(spec.k);wardrobePiece=spec.k;select(spec.k,name);done();draw();};results.appendChild(btn);
+        btn.onclick=()=>{if(spec.k.startsWith('g_')&&state[spec.k]==='on')key='none';freshBottom(spec.k,key);freshTop(spec.k,key);freshShoes(spec.k,key);state[spec.k]=key;paintballRules(spec.k);gunRules(spec.k);wardrobePiece=spec.k;select(spec.k,name);done();draw();};results.appendChild(btn);
       }
     }
   };
-  const labels=[['upper','Tops'],['lower','Bottoms'],['footwear','Footwear'],['head','Head & face'],['armor','Armor'],['firearms','Firearms'],['equipment','Equipment'],['hands','Hands & wrists'],['roster','Roster gear'],['paintball','Paintball (older)']];
+  const labels=[['upper','Tops'],['lower','Bottoms'],['footwear','Footwear'],['head','Head & face'],['armor','Armor'],['firearms','Firearms'],['equipment','Equipment'],['hands','Hands & wrists'],['paintball','Paintball (older)']];
   for(const [key,label] of labels){const b=mkEl('button','chip-btn'+(wardrobeCategory===key?' on':''),label);b.onclick=()=>{wardrobeCategory=key;body.scrollTop=0;renderTab();};filters.appendChild(b);}
   draw();
 }
