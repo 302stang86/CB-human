@@ -20,14 +20,41 @@ const FIELD_DAY_ACTIONS = {
   CrouchHit: 'Tagged while crouched', Eliminated: 'Eliminated / respawning'
 };
 const LOOPING = ['Idle', 'Walk', 'Run', 'Crouch', 'CrouchWalk', 'Climb'];
+/* Outer World NPCs: [name, role]. Looks are in OW_LOOKS (studio.js). Add new NPCs to both lists. */
+const OW_ROSTER = [
+  ['Rook', 'Scavenger'], ['Hollis', 'Older farmer'], ['Brenna', 'Builder'], ['Tobias', 'Water keeper'], ['Wren', 'Former medic'],
+  ['Cade', 'Night lookout'], ['Mellissa', 'Glassblower'], ['Gideon Pell', 'Market vendor'], ['Tamsin Vale', 'Weapons clerk'],
+  ['Ilya Brandt', 'Pawnbroker'], ['Bram Cutter', 'Drunk local'], ['Ressler', 'Patrol guard'], ['Dr. Ansel Wyeth', 'Verdant researcher'],
+  ['Dustborn raider', 'Raider, Dustborn'], ['Redline raider', 'Raider, Redline'],
+  ['Hale', 'Team lead'], ['Park', 'Technician'], ['Lena Voss', 'Field medic'], ['Dario Quinn', 'Systems engineer'], ['Mae Okafor', 'Geologist'],
+  ['Crew member', 'Unmarked ship crew'], ['Stranger', 'Perihelion stranger']
+];
 const FIELD_DAY_ROSTER = ['Army fatigues', 'Ninja', 'Clown', 'Firefighter', 'Police officer', 'Bunny cosplay', 'Robot', 'Emo',
   'Patchwork Jester', 'Trail Scout', 'Wraprunner', 'Revenant', 'Armored Sentinel'];
+
+/* Outer World: Second Earth. The first nine actions are the originals; the rest play ready-made library clips
+   (see OW_MOTION_MAP) so the game has talk, sit, interact, pick-up, melee, fists, aim, shoot and reload. */
+const OW_ACTIONS = {
+  ...GENERAL_ACTIONS,
+  Talk: 'Talk', Interact: 'Interact', PickUp: 'Pick up', SitDown: 'Sit down', SitIdle: 'Sitting', StandUp: 'Stand up',
+  Roll: 'Roll', Push: 'Push', FistsUp: 'Fists up', Jab: 'Jab', Cross: 'Cross punch', MeleeReady: 'Melee ready', MeleeSwing: 'Melee swing',
+  AimIdle: 'Aim hold', Shoot: 'Shoot', Reload: 'Reload', HitHead: 'Hit head', Fall: 'Fall down'
+};
+const OW_MOTION_MAP = {
+  Talk: 'Idle_Talking_Loop', Interact: 'Interact', PickUp: 'PickUp_Table', SitDown: 'Sitting_Enter', SitIdle: 'Sitting_Idle_Loop',
+  StandUp: 'Sitting_Exit', Roll: 'Roll', Push: 'Push_Loop', FistsUp: 'Punch_Enter', Jab: 'Punch_Jab', Cross: 'Punch_Cross',
+  MeleeReady: 'Sword_Idle', MeleeSwing: 'Sword_Attack', AimIdle: 'Pistol_Idle_Loop', Shoot: 'Pistol_Shoot', Reload: 'Pistol_Reload',
+  HitHead: 'Hit_Head', Fall: 'Death01'
+};
+const OW_LOOPS = ['Talk', 'SitIdle', 'Push', 'MeleeReady', 'AimIdle'];
 
 function builtInGames() {
   return [
     { id: 'general', name: 'My Game', clipPrefix: '', boneNames: 'studio', detail: 2, actions: { ...GENERAL_ACTIONS }, loops: LOOPING.slice(),
       characters: [{ id: 'c1', name: 'Character 1' }] },
     /* Field Day checks these names when it loads a character, so its clip and bone settings are locked. */
+    { id: 'outerworld', name: 'Outer World: Second Earth', clipPrefix: '', boneNames: 'studio', detail: 2, actions: { ...OW_ACTIONS }, loops: LOOPING.concat(OW_LOOPS),
+      motionMap: { ...OW_MOTION_MAP }, characters: OW_ROSTER.map(([name], i) => ({ id: 'ow' + i, name })) },
     { id: 'fieldday', name: 'Field Day', locked: true, clipPrefix: 'FDFD_', boneNames: 'studio', detail: 2, actions: { ...FIELD_DAY_ACTIONS }, loops: LOOPING.slice(),
       characters: FIELD_DAY_ROSTER.map((name, slot) => ({ id: 'slot' + slot, name, slot })) }
   ];
@@ -76,6 +103,7 @@ function cleanGame(g) {
     clipPrefix: String(g?.clipPrefix ?? '').replace(/[^\w-]/g, '').slice(0, 20),
     boneNames: BONE_NAMES[g?.boneNames] ? g.boneNames : 'studio',
     detail: [0, 1, 2, 3].includes(g?.detail) ? g.detail : 2,
+    motionMap: g?.id === 'outerworld' ? { ...OW_MOTION_MAP } : undefined,
     actions, loops: (Array.isArray(g?.loops) ? g.loops : []).filter(a => actions[a]),
     characters, active: characters.some(c => c.id === g?.active) ? g.active : characters[0].id
   };
@@ -159,6 +187,7 @@ function defaultDesign(c) {
   const keep = state;
   state = newState(); startingBody();
   if (GAME.id === 'fieldday') Object.assign(state, ROSTER_LOOKS[c.name] || (c.name === 'Bunny cosplay' ? { figure: .1, top: 'crop', bottom: 'shorts', headgear: 'bunny', topColor: '#6e4560', bottomColor: '#594052', shoes: 'boots' } : {}));
+  else if (GAME.id === 'outerworld' && OW_LOOKS[c.name]) Object.assign(state, OUTFITS.Casual, { shoeColor: '#3a2f22', soleColor: '#17141c', laceColor: '#2a2018' }, OW_LOOKS[c.name]);
   else Object.assign(state, OUTFITS.Casual);
   const made = state; state = keep;
   return { state: made };

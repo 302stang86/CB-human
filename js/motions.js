@@ -7,7 +7,7 @@ const MOTIONS = MOTION_DATA;
 const NEW_MOVEMENT = { Walk: 'Walk_Loop', Run: 'Jog_Fwd_Loop', Crouch: 'Crouch_Idle_Loop', CrouchWalk: 'Crouch_Fwd_Loop' };
 
 function motionClip(id) {
-  const m = MOTIONS[id], hip = lastRes ? lastRes.J[0].y : 0.53 * state.height;
+  const m = MOTIONS[id]; let hip; try { hip = lastRes ? lastRes.J[0].y : 0.53 * state.height; } catch (e) { hip = 0.53 * state.height; }
   return {
     name: m.label, dur: m.dur, loop: m.loop, motion: id,
     keys: m.keys.map(([t, root, deg]) => ({

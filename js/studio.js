@@ -119,6 +119,8 @@ function starterClip(action) {
   });
   const ready = { Spine: [4, 0, 0], UpperArm_R: [0, -5, 12], ForeArm_R: [0, 110, 0], UpperArm_L: [0, 52, 16], ForeArm_L: [0, 49, 0] };
   let c;
+  const motionId = GAME.motionMap?.[action];
+  if (motionId && MOTIONS[motionId]) { const m = motionClip(motionId); return { ...m, name: GAME.actions[action] || action, loop: GAME.loops.includes(action), actions: [action] }; }
   switch (action) {
     case 'Idle': case 'Walk': case 'Run':
       c = animPreset(action);
@@ -260,6 +262,31 @@ const ROSTER_LOOKS = {
   'Wraprunner': { ...OUTFITS.Ninja, topColor: '#a2927a', bottomColor: '#716658', headColor: '#c5b49e', beltColor: '#584c40', topSplit: 'hoop', topColorB: '#c2b29a', bottomStripe: 'double', stripeColor: '#b7a38a' },
   'Revenant': { ...OUTFITS.Army, skin: '#82927d', topColor: '#586650', bottomColor: '#3a4236', armorColor: '#474c43', clothWear: 0.85, clothDirt: 0.55, clothAge: 0.65, postSlump: 0.4 },
   'Armored Sentinel': { ...OUTFITS.Tactical, topColor: '#4b505a', armorColor: '#575d69', glasses: 'goggles', lensColor: '#ffa523', shoulderW: 1.09, build: 0.65 }
+};
+
+const OW_LOOKS = {
+  'Rook': { ...OUTFITS.Army, topColor: '#6d6250', topPattern: 'solid', bottomColor: '#4a4538', bottomPattern: 'solid', shoes: 'workboot', gloves: 'gloves', headgear: 'bandana', headColor: '#7a3a2a', armor: 'none', hair: 'short', hairColor: '#2a2018', figure: 0.8, build: 0.4, muscle: 0.4, clothWear: 0.8, clothDirt: 0.7, clothAge: 0.6 },
+  'Hollis': { ...OUTFITS.Casual, top: 'workcoat', topColor: '#7b6a4a', bottom: 'workpants', bottomColor: '#4b4a3a', shoes: 'workboot', headgear: 'bucket', headColor: '#8a7a58', hair: 'short', hairColor: '#cfcfd2', mhAge: 0.9, figure: 0.8, build: 0.4, muscle: 0.2, height: 1.72, clothDirt: 0.4 },
+  'Brenna': { ...OUTFITS.Casual, top: 'coverall', topColor: '#5d6a73', bottom: 'workpants', bottomColor: '#4a4f52', shoes: 'workboot', gloves: 'gloves', belt: 'belt', hair: 'ponytail', hairColor: '#5a3a24', figure: 0.2, build: 0.5, muscle: 0.45, height: 1.7, clothDirt: 0.5 },
+  'Tobias': { ...OUTFITS.Casual, top: 'sweater', topColor: '#42596b', bottom: 'workpants', bottomColor: '#3a3f36', shoes: 'boots', hair: 'caesar', hairColor: '#3a2a20', mhAge: 0.5, figure: 0.8, build: 0.55, muscle: 0.25, clothDirt: 0.25 },
+  'Wren': { ...OUTFITS.Casual, top: 'buttonup', topColor: '#cfcabd', bottom: 'pants', bottomColor: '#4a4a52', shoes: 'boots', hair: 'bob', hairColor: '#1f1a1a', mhAge: 0.45, figure: 0.15, build: 0.25, muscle: 0.1, height: 1.66, clothDirt: 0.3 },
+  'Cade': { ...OUTFITS.Casual, top: 'bomber', topColor: '#2f3a30', bottom: 'cargo', bottomColor: '#2b2e2b', shoes: 'combat', headgear: 'beanie', headColor: '#262a2c', gloves: 'gloves', hair: 'short', hairColor: '#3a2a20', figure: 0.85, build: 0.3, muscle: 0.35, height: 1.8 },
+  'Mellissa': { ...OUTFITS.Casual, top: 'long', topColor: '#6b2f3a', bottom: 'workpants', bottomColor: '#2a2428', shoes: 'boots', gloves: 'gloves', gloveColor: '#7b5a3a', hair: 'bun', hairColor: '#b0654a', skin: '#e0b79d', figure: 0.15, build: 0.25, muscle: 0.15, height: 1.64, glasses: 'goggles', lensColor: '#9fd3e8', clothDirt: 0.35 },
+  'Gideon Pell': { ...OUTFITS.Casual, top: 'workcoat', topColor: '#6a5a44', bottom: 'workpants', bottomColor: '#3c3a34', shoes: 'boots', belt: 'belt', hair: 'short', hairColor: '#8a8a8e', mhAge: 0.75, figure: 0.8, build: 0.7, muscle: 0.15, belly: 0.35, postSlump: 0.4 },
+  'Tamsin Vale': { ...OUTFITS.Tactical, top: 'combat', topColor: '#3d4036', topPattern: 'solid', bottomColor: '#32352e', bottomPattern: 'solid', armor: 'none', hair: 'cropfade', hairColor: '#1c1a1e', skin: '#8e6244', figure: 0.25, build: 0.35, muscle: 0.5, height: 1.74 },
+  'Ilya Brandt': { ...OUTFITS.Casual, top: 'sweater', topColor: '#4a3a52', bottom: 'dresspants', bottomColor: '#25232a', shoes: 'boots', hair: 'short', hairColor: '#1c1a1a', skin: '#cfa98a', mhAge: 0.5, figure: 0.65, build: 0.3, muscle: 0.1, height: 1.72, glasses: 'round' },
+  'Bram Cutter': { ...OUTFITS.Casual, top: 'tank', topColor: '#6a5a46', bottom: 'cargo', bottomColor: '#3a362c', shoes: 'combat', hair: 'buzz', hairColor: '#4a3a2a', mhAge: 0.55, figure: 0.9, build: 0.7, muscle: 0.4, belly: 0.3, clothDirt: 0.75, clothWear: 0.7 },
+  'Ressler': { ...OUTFITS.Police, topColor: '#3a4048', bottomColor: '#2b3036', headgear: 'none', patchSrc: 'none', hair: 'short', hairColor: '#2a2420', figure: 0.85, build: 0.55, muscle: 0.55, height: 1.84 },
+  'Dr. Ansel Wyeth': { ...OUTFITS.Casual, top: 'buttonup', topColor: '#e4e0d4', bottom: 'dresspants', bottomColor: '#4b5a48', shoes: 'boots', hair: 'caesar', hairColor: '#a9a9ad', mhAge: 0.65, figure: 0.7, build: 0.25, muscle: 0.1, glasses: 'round' },
+  'Dustborn raider': { ...OUTFITS.Tactical, topColor: '#7a6a4c', topPattern: 'solid', bottomColor: '#5a4e38', bottomPattern: 'solid', headgear: 'bandana', headColor: '#a8791f', shoes: 'combat', gloves: 'gloves', hair: 'none', figure: 0.85, build: 0.45, muscle: 0.5, clothDirt: 0.85, clothWear: 0.8 },
+  'Redline raider': { ...OUTFITS.Tactical, topColor: '#2c2a2c', topPattern: 'solid', bottomColor: '#252326', bottomPattern: 'solid', headgear: 'bandana', headColor: '#b0262a', shoes: 'combat', gloves: 'gloves', stripeColor: '#b0262a', hair: 'none', figure: 0.85, build: 0.45, muscle: 0.55, clothDirt: 0.6, clothWear: 0.6 },
+  'Hale': { ...OUTFITS.Tactical, topColor: '#1d2a4a', topPattern: 'solid', bottomColor: '#171f36', bottomPattern: 'solid', armor: 'none', hair: 'short', hairColor: '#7a7a80', mhAge: 0.6, figure: 0.85, build: 0.5, muscle: 0.4, height: 1.82 },
+  'Park': { ...OUTFITS.Casual, top: 'coverall', topColor: '#1d2a4a', bottom: 'workpants', bottomColor: '#1d2a4a', shoes: 'boots', hair: 'short', hairColor: '#1a1618', skin: '#d6a98a', figure: 0.7, build: 0.3, muscle: 0.2 },
+  'Lena Voss': { ...OUTFITS.Casual, top: 'coverall', topColor: '#1d2a4a', bottom: 'workpants', bottomColor: '#1d2a4a', shoes: 'boots', hair: 'ponytail', hairColor: '#8a5a32', figure: 0.15, build: 0.3, muscle: 0.2, height: 1.68 },
+  'Dario Quinn': { ...OUTFITS.Casual, top: 'coverall', topColor: '#1d2a4a', bottom: 'workpants', bottomColor: '#1d2a4a', shoes: 'boots', hair: 'short', hairColor: '#1a1414', skin: '#b98a68', figure: 0.8, build: 0.35, muscle: 0.25, glasses: 'round' },
+  'Mae Okafor': { ...OUTFITS.Casual, top: 'coverall', topColor: '#1d2a4a', bottom: 'workpants', bottomColor: '#1d2a4a', shoes: 'boots', hair: 'bun', hairColor: '#17120f', skin: '#6e4a34', figure: 0.15, build: 0.35, muscle: 0.2 },
+  'Crew member': { ...OUTFITS.Tactical, topColor: '#4a505a', topPattern: 'solid', bottomColor: '#3a3e46', bottomPattern: 'solid', armor: 'none', hair: 'short', hairColor: '#2a2420', figure: 0.6 },
+  'Stranger': { ...OUTFITS.Casual, top: 'rainjacket', topColor: '#3a3a40', bottom: 'pants', bottomColor: '#24242a', shoes: 'boots', headgear: 'cowboy', headColor: '#2e2a26', hair: 'short', figure: 0.7, build: 0.35 }
 };
 
 /* ---------------- state ---------------- */
