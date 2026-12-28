@@ -305,12 +305,12 @@ function getMat(spec) {
     matCache.set(hk, hm); return hm;
   }
   if (kind === 'browrib') {
-    const bc = '#' + new THREE.Color(state.hairColor).multiplyScalar(0.7).getHexString(), bk = 'browrib|' + bc; let bm = matCache.get(bk); if (bm) return bm;
-    bm = new THREE.MeshStandardMaterial({ color: lin(bc), roughness: 0.75, metalness: 0, side: THREE.DoubleSide, skinning: true, polygonOffset: true, polygonOffsetFactor: -1 }); matCache.set(bk, bm); return bm;
+    const bc = '#' + new THREE.Color(state.hairColor).multiplyScalar(0.7).getHexString(), bk = 'browrib|' + bc + '|' + !!spec.morph; let bm = matCache.get(bk); if (bm) return bm;
+    bm = new THREE.MeshStandardMaterial({ color: lin(bc), roughness: 0.75, metalness: 0, side: THREE.DoubleSide, skinning: true, morphTargets: !!spec.morph, polygonOffset: true, polygonOffsetFactor: -1 }); matCache.set(bk, bm); return bm;
   }
   if (kind === 'furmh') {
-    const fc = spec.ck === 'browColor' ? '#' + new THREE.Color(state.hairColor).multiplyScalar(0.62).getHexString() : spec.ck ? state[spec.ck] : spec.c, fk = ['furmh', fc, spec.fur].join('|'); let fm = matCache.get(fk); if (fm) return fm;
-    fm = new THREE.MeshStandardMaterial({ color: lin(fc), map: furNoiseTex(), vertexColors: true, alphaTest: 0.1, roughness: 0.6, metalness: 0, skinning: true, side: THREE.DoubleSide });
+    const fc = spec.ck === 'browColor' ? '#' + new THREE.Color(state.hairColor).multiplyScalar(0.62).getHexString() : spec.ck ? state[spec.ck] : spec.c, fk = ['furmh', fc, spec.fur, !!spec.morph].join('|'); let fm = matCache.get(fk); if (fm) return fm;
+    fm = new THREE.MeshStandardMaterial({ color: lin(fc), map: furNoiseTex(), vertexColors: true, alphaTest: 0.1, roughness: 0.6, metalness: 0, skinning: true, morphTargets: !!spec.morph, side: THREE.DoubleSide });
     forceOpaque(fm); matCache.set(fk, fm); return fm;
   }
   if (kind === 'eyemh') {
@@ -336,12 +336,12 @@ function getMat(spec) {
   const finishMode=finish ? (state[finish] || finish) : 'matte';
 
   const c2 = pat && spec.ck2 ? state[spec.ck2] : '#ffffff';
-  const key = [RS.style, kind, c, pat || '', pat ? c2 : '', fab, pat === 'custom' ? (CUSTOM[spec.pk] && CUSTOM[spec.pk]._id) : '', !!spec.double, !!spec.vc, spec.sh, finishMode, RS.view, isSkin ? state.skinKind + [state.skinPore, state.skinFreckle, state.skinMole, state.skinSSS, state.skinRuddy, state.height].join(',') : ''].join('|');
+  const key = [RS.style, kind, c, pat || '', pat ? c2 : '', fab, pat === 'custom' ? (CUSTOM[spec.pk] && CUSTOM[spec.pk]._id) : '', !!spec.double, !!spec.vc, !!spec.morph, spec.sh, finishMode, RS.view, isSkin ? state.skinKind + [state.skinPore, state.skinFreckle, state.skinMole, state.skinSSS, state.skinRuddy, state.height].join(',') : ''].join('|');
   let m = matCache.get(key); if (m) return m;
   [rough, met] = PARAM[kind] || PARAM.hard;
   if (isSkin && state.skinKind === 'mannequin') { rough = 0.38; met = 0.02; }
   if (RS.style === 'clay') { rough = 1; met = 0; }
-  const common = { side: spec.double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: !!spec.vc, skinning: true };
+  const common = { side: spec.double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: !!spec.vc, skinning: true, morphTargets: !!spec.morph };
   if (RS.style === 'toon') {
     m = new THREE.MeshToonMaterial({ color: lin(c), gradientMap: getToonGrad(), ...common });
     if (kind === 'glow') m.emissive = lin(c);
@@ -368,9 +368,9 @@ function skinPatch(m) {
   const U = { uPore: { value: state.skinPore }, uFreckle: { value: state.skinFreckle }, uMole: { value: state.skinMole }, uSSS: { value: state.skinSSS }, uRuddy: { value: state.skinRuddy }, uH: { value: state.height } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP; attribute float aMouth; varying float vMouth;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position; vMouth = aMouth;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uPore, uFreckle, uMole, uSSS, uRuddy, uH; varying vec3 vObjP;
+uniform float uPore, uFreckle, uMole, uSSS, uRuddy, uH; varying vec3 vObjP; varying float vMouth;
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
@@ -378,6 +378,7 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     .replace('#include <color_fragment>', `#include <color_fragment>
   { float mott = vn(vObjP * 26.0) * 0.6 + vn(vObjP * 90.0) * 0.4;
     diffuseColor.rgb *= 1.0 + (mott - 0.5) * 0.16;
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.34, 0.13, 0.13), vMouth);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.10, 0.88, 0.86), uRuddy * smoothstep(0.35, 0.8, mott));
     float up = smoothstep(uH * 0.5, uH * 0.68, vObjP.y);
     vec3 fp = vObjP * 380.0; vec3 fc = floor(fp); vec3 fl = fract(fp) - 0.5;
@@ -598,6 +599,7 @@ function rebuild(draft) {
   });
   rigGroup.position.y=(lastRes.skateLift||0)+(state.rgLift||0);
   rigGroup.updateMatrixWorld(true);
+  applyFace();
   refreshGuns();
   buildRosterGear();
   applyPoseNow();
@@ -1227,7 +1229,33 @@ const FACE_CONTROLS = [
   ['mouth/mouth-lowerlip-volume-decr-incr', 'Lower lip fullness'],
   ['mouth/mouth-scale-horiz-decr-incr', 'Mouth width']
 ];
+/* ---- Expressions (blend shapes) ---- */
+let faceTalkTimer = 0;
+function applyFace(extra) {
+  const w = Object.assign({}, state.face || {}, extra || {});
+  meshes.forEach(sm => { const d = sm.morphTargetDictionary; if (!d || !sm.morphTargetInfluences) return; for (const n in d) sm.morphTargetInfluences[d[n]] = w[n] || 0; });
+}
+function faceTalkToggle() {
+  if (faceTalkTimer) { clearInterval(faceTalkTimer); faceTalkTimer = 0; applyFace(); renderTab(); return; }
+  let t = 0;
+  faceTalkTimer = setInterval(() => { t += 0.09; const j = Math.max(0, Math.sin(t * 9) * 0.5 + Math.sin(t * 5.3) * 0.3 + 0.15); applyFace({ JawOpen: Math.min(0.7, (state.face?.JawOpen || 0) + j * 0.6) }); }, 70);
+  renderTab();
+}
+function tabExpressions(body) {
+  state.face ||= {};
+  body.appendChild(makeCtl(H_('Expressions')));
+  body.appendChild(mkEl('div', 'note', 'Blend shapes for the face. They are saved into the exported character, so a game can move the mouth for speech and change the look for laughing, panic and more.'));
+  chips(body, Object.keys(FACE_PRESETS).map(k => [k, k]), k => { state.face = { ...FACE_PRESETS[k] }; applyFace(); renderTab(); save(); }, () => false);
+  const tb = mkEl('button', 'chip-btn', faceTalkTimer ? 'Stop talking preview' : 'Talking preview'); tb.onclick = faceTalkToggle; body.appendChild(tb);
+  FACE_EXPR.forEach(([k, label]) => body.appendChild(makeCtl(R_(k, label, 0, 1, 0.01, pct), state.face, () => applyFace(), () => save())));
+  const meshN = meshes.find(m => m.morphTargetDictionary);
+  if (!meshN) body.appendChild(mkEl('div', 'note', 'Expressions are not available for this body type.'));
+}
+
+/* ---- Face tab ---- */
 function tabFace(body) {
+  tabExpressions(body);
+  body.appendChild(makeCtl(H_('Face shape')));
   for (const [key, label] of FACE_CONTROLS) {
     const mirror = key.replace('/l-', '/r-');
     const proxy = new Proxy({}, {
@@ -2264,6 +2292,7 @@ async function exportGLB() {
     const animations = await buildAnimClips();
     tag = exportTag();
     Object.assign(rigGroup.userData, tag);
+    meshes.forEach(sm => { if (sm.morphTargetInfluences) sm.morphTargetInfluences.fill(0); }); /* blend shapes are exported at rest; the game drives them */
     applyPoseToBones(bones, lastRes.J, restPose(), [0, 0, 0]);
     resetHairMotion();
     if (state.skinKind === 'skin') meshes.forEach(sm => { if (sm.userData.spec.kind === 'skin') {
@@ -2307,6 +2336,7 @@ async function exportGLB() {
       state.root = savedRoot;
       applyPoseNow();
       applyClipHairMotion(curClip(), T);
+      applyFace();
     } finally {
       progress.remove();
       exporting = false;

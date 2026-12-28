@@ -111,6 +111,22 @@ when you play or scrub it. **Export GLB** includes those hair animations for
 flowing and tied styles. Re-export an existing model to use the new hair
 geometry and motion in a game.
 
+## Expressions (blend shapes)
+
+The **Face** tab starts with **Expressions**: jaw open, smile, frown, mouth wide,
+pucker, brows up, brows down, brows angry, blink left, blink right and eyes wide.
+Drag a slider or pick a quick look (Talking, Laughing, Panic, Angry, Sad,
+Surprised). **Talking preview** moves the jaw so you can check the mouth.
+
+The head has a real mouth inside, with teeth and a tongue, so the mouth can open.
+The shapes are built from your face sliders, so they fit every body.
+**Export GLB** writes them as blend shapes named `JawOpen`, `MouthSmile`,
+`MouthFrown`, `MouthWide`, `MouthPucker`, `BrowUp`, `BrowDown`, `BrowAngry`,
+`BlinkLeft`, `BlinkRight` and `EyesWide` on the Skin, Brows, Teeth and Tongue
+meshes. The model is exported at rest (all weights 0). A game turns them on:
+the Outer Corefall game ships `scripts/face_rig.gd` for this.
+Re-export an existing character to get its expressions.
+
 ## Godot
 
 Copy `godot/character_studio_import.gd` into the Godot project and set it as the
@@ -126,6 +142,7 @@ itself, so do not use the script there.
 - `js/studio.js` - the editor, animation and GLB export
 - `js/firearms.js` - the firearm models and how they are held
 - `js/builder.js`, `js/body-data.js` - the body and clothing
+- `js/face.js`, `js/face-data.js` - face expressions, teeth and tongue
 - `lib/`, `fonts/` - bundled so it works offline
 
 See `CREDITS.md` before you release a game that uses the rifle

@@ -128,7 +128,7 @@ const DEFAULTS = {
   torsoLen: 1, chestW: 1, chestD: 1, waistW: 1, hipsW: 1, shoulderW: 1, belly: 0, bust: 0, glutes: 0,
   headSize: 1, neckLen: 1, neckThk: 1, jaw: 1, earSize: 1, eyeSize: 1, noseSize: 1,
   linkSides: true, jointBalls: false, jointColor: '#8b93a8',
-  skinKind: 'skin', skin: '#d9a98a', faceDetail: 'full', mhAge: 0, mhRace: [0.34, 0.33, 0.33], mh: {},
+  skinKind: 'skin', skin: '#d9a98a', faceDetail: 'full', mhAge: 0, mhRace: [0.34, 0.33, 0.33], mh: {}, face: {},
   eyeColor: '#4a7fb5', browColor: '#3a2a20', lipColor: '#b5655f',
   skinPore: 1, skinFreckle: 0, skinMole: 0.25, skinSSS: 1, skinRuddy: 0.3, hair: 'short', hairShaveSide: 'left', hairFadeHeight: 'mid', hairBraidEnds: 'loose', hairColor: '#4a3322', hairBlend: 'off', hairRoot: '#1f1209', hairTip: '#a67b45', hairHi: '#dcb888', hairRootLen: 0.25, hairTipStart: 0.65, hairHiPow: 0.4, hairLen: 1, hairVol: 1, hairline: 0, hairSeed: 3, browThick: 1, lashes: 1, topColor2: '#f2f2f2', bottomColor2: '#f2f2f2', armor: 'none', armorColor: '#3b4030', armorColor2: '#2a2d22', armorPattern: 'solid', topFabric: 'plain', bottomFabric: 'twill', armorFabric: 'ripstop', clothWear: 0.35, patchSrc: 'none', patchPos: 'chestL', patchSize: 8, patchText: 'NAME',
   glasses: 'none', glassColor: '#222831',
@@ -761,7 +761,7 @@ function mergeParts(parts) {
     const key = [
       spec.kind, spec.ck || spec.c, !!spec.double, !!spec.vc, spec.pk, spec.ck2,
       spec.sh, spec.fk, spec.fab, spec.decal, spec.garmentGraphic?.join('/'),
-      spec.tex === false, !!spec.cap, !!spec.locks, spec.fur, spec.op, spec.finish, spec.garmentLine
+      spec.tex === false, !!spec.cap, !!spec.locks, spec.fur, spec.op, spec.finish, spec.garmentLine, !!spec.morph
     ].join('|');
     if (!groups.has(key)) groups.set(key, { key, spec, geos: [] });
     groups.get(key).geos.push(geo);
@@ -771,6 +771,8 @@ function mergeParts(parts) {
     const merged = g.geos.length === 1 ? g.geos[0] : THREE.BufferGeometryUtils.mergeBufferGeometries(g.geos, false);
     if (!merged) throw new Error('merge failed for ' + g.key);
     g.geos.forEach(x => { if (x !== merged) x.dispose(); });
+    if (g.geos.some(x => x.morphTargetsRelative)) merged.morphTargetsRelative = true;
+    const mn = g.geos[0].morphAttributes.position; if (mn && merged.morphAttributes.position) merged.morphAttributes.position.forEach((a, i) => { a.name = mn[i].name; });
     out.push({ spec: g.spec, geo: merged });
   });
   return out;
@@ -1028,6 +1030,7 @@ function buildBodyMH(S, opts = {}) {
   try { buildClothMH(S, res).forEach(p => res.parts.push(p)); } catch (e) { console.error('cloth', e); res.parts.push(...(res.clothParts || [])); }
   buildStreetGear(S,res).forEach(p=>res.parts.push(p));
   try { fitHairOverShoulders(res); } catch(e) { console.error('hair shoulder fit',e); }
+  try { faceBuild(S, res); } catch (e) { console.error('face', e); }
   return res;
 }
 function fitHairOverShoulders(res){
@@ -6054,6 +6057,7 @@ function splitProject(g, scale, off) {
   const ix = g.index ? g.index.array : null, nT = (ix ? ix.length : g.attributes.position.count) / 3, A = g.attributes, ci = A.color ? A.color.itemSize : 0;
   const O = { position: new Float32Array(nT * 9), normal: new Float32Array(nT * 9), skinIndex: new Uint16Array(nT * 12), skinWeight: new Float32Array(nT * 12), uv: new Float32Array(nT * 6) };
   if (ci) O.color = new Float32Array(nT * 3 * ci);
+  const MA = A.position && g.morphAttributes.position ? g.morphAttributes.position : null, MO = MA ? MA.map(() => new Float32Array(nT * 9)) : null;
   const pa = A.position.array, na = A.normal.array, sia = A.skinIndex.array, swa = A.skinWeight.array, ca = ci ? A.color.array : null;
   for (let t = 0; t < nT; t++) {
     const a = ix ? ix[t * 3] : t * 3, b = ix ? ix[t * 3 + 1] : t * 3 + 1, c = ix ? ix[t * 3 + 2] : t * 3 + 2;
@@ -6061,10 +6065,12 @@ function splitProject(g, scale, off) {
     const fx = Math.abs(uy * vz - uz * vy), fy = Math.abs(uz * vx - ux * vz), fz = Math.abs(ux * vy - uy * vx), ax = fx > fy && fx > fz ? 0 : (fy > fz ? 1 : 2);
     [a, b, c].forEach((v, e) => { const o = t * 3 + e; for (let q = 0; q < 3; q++) { O.position[o * 3 + q] = pa[v * 3 + q]; O.normal[o * 3 + q] = na[v * 3 + q]; } for (let q = 0; q < 4; q++) { O.skinIndex[o * 4 + q] = sia[v * 4 + q]; O.skinWeight[o * 4 + q] = swa[v * 4 + q]; }
       if (ci) for (let q = 0; q < ci; q++) O.color[o * ci + q] = ca[v * ci + q];
+      if (MA) for (let m = 0; m < MA.length; m++) for (let q = 0; q < 3; q++) MO[m][o * 3 + q] = MA[m].array[v * 3 + q];
       const x = pa[v * 3], y = pa[v * 3 + 1], z = pa[v * 3 + 2]; O.uv[o * 2] = (ax === 0 ? z : x) * scale + (off || 0); O.uv[o * 2 + 1] = (ax === 1 ? z : y) * scale + (off || 0) * 0.57; });
   }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(O.position, 3)); o.setAttribute('normal', new THREE.BufferAttribute(O.normal, 3)); o.setAttribute('uv', new THREE.BufferAttribute(O.uv, 2));
   o.setAttribute('skinIndex', new THREE.BufferAttribute(O.skinIndex, 4)); o.setAttribute('skinWeight', new THREE.BufferAttribute(O.skinWeight, 4)); if (ci) o.setAttribute('color', new THREE.BufferAttribute(O.color, ci));
+  if (MA) { o.morphAttributes.position = MO.map((a, m) => { const at = new THREE.BufferAttribute(a, 3); at.name = MA[m].name; return at; }); o.morphTargetsRelative = true; }
   o.setIndex(Array.from({ length: nT * 3 }, (_, i) => i)); return o;
 }
 /* skin for export: pore normal map (tiled) + vertex-colour mottling and ruddiness */
@@ -6082,12 +6088,13 @@ function skinExportGeo(geo) {
     const L = (a, b, t) => a + (b - a) * t; return L(L(L(h(ix, iy, iz), h(ix + 1, iy, iz), fx), L(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), fx), fy), L(L(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), fx), L(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), fx), fy), fz); };
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const rud = state.skinRuddy === undefined ? 0.3 : state.skinRuddy;
-  const tint=g.getAttribute('color');
+  const tint=g.getAttribute('color'), mo=g.getAttribute('aMouth');
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], m = vn(x * 26, y * 26, z * 26) * 0.6 + vn(x * 90, y * 90, z * 90) * 0.4, c = 1 + (m - 0.5) * 0.16, r = rud * ss(0.35, 0.8, m);
-    col[i * 3] = c * (1 + 0.10 * r) * (tint?.getX(i) ?? 1);
-    col[i * 3 + 1] = c * (1 - 0.12 * r) * (tint?.getY(i) ?? 1);
-    col[i * 3 + 2] = c * (1 - 0.14 * r) * (tint?.getZ(i) ?? 1);
+    const mm = mo ? mo.getX(i) : 0, mr = 1 - mm * 0.66, mg = 1 - mm * 0.87, mb = 1 - mm * 0.87;
+    col[i * 3] = c * (1 + 0.10 * r) * (tint?.getX(i) ?? 1) * mr;
+    col[i * 3 + 1] = c * (1 - 0.12 * r) * (tint?.getY(i) ?? 1) * mg;
+    col[i * 3 + 2] = c * (1 - 0.14 * r) * (tint?.getZ(i) ?? 1) * mb;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return splitProject(g, 4, 0.31);
 }
